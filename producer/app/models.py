@@ -17,7 +17,7 @@ class Visitor(db.Model):
 class SkiPass(db.Model):
     __tablename__ = 'ski_passes'
     
-    id = db.Column(db.Integer, primary_key=True),
+    id = db.Column(db.Integer, primary_key=True)
     visitor_id = db.Column(db.Integer, db.ForeignKey('visitors.id'), nullable=False)
     type = db.Column(db.String(50), nullable=False)
     valid_from = db.Column(db.DateTime, nullable=False)

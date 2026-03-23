@@ -1,103 +1,66 @@
-openapi: 3.0.3
+openapi: 3.0.0
 info:
-  title: Ski Resort API
+  title: Ski Resort API (Lab 2 - Transactional Outbox)
+  description: API для управління відвідувачами та скі-пасами з підтримкою черг повідомлень.
   version: 1.0.0
-  description: REST API specification for managing visitors and ski passes at a ski resort (Lab 2).
+
 servers:
   - url: http://localhost:5000
-    description: Local Development Server
+    description: Локальний сервер Docker
 
 paths:
   /visitors:
     get:
-      summary: Get all visitors with pagination
-      parameters:
-        - name: page
-          in: query
-          description: Page number
-          required: false
-          schema:
-            type: integer
-            default: 1
-        - name: size
-          in: query
-          description: Number of records per page
-          required: false
-          schema:
-            type: integer
-            default: 10
+      summary: Отримати список усіх відвідувачів
       responses:
         '200':
-          description: A paginated list of visitors
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PaginatedVisitors'
-        '400':
-          description: Invalid page or size parameters
-    post:
-      summary: Create a new visitor
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                name:
-                  type: string
-                email:
-                  type: string
-              required:
-                - name
-                - email
-      responses:
-        '201':
-          description: Created visitor
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Visitor'
-
-  /visitors/{visitor_id}:
-    get:
-      summary: Get a specific visitor by ID
-      parameters:
-        - name: visitor_id
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: Visitor details
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Visitor'
-        '404':
-          description: Visitor not found
-
-  /visitors/{visitor_id}/ski-passes:
-    get:
-      summary: Get all ski passes for a specific visitor
-      parameters:
-        - name: visitor_id
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: List of ski passes for the visitor
+          description: Список відвідувачів
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/SkiPass'
+                  $ref: '#/components/schemas/Visitor'
     post:
-      summary: Purchase a new ski pass for a visitor
+      summary: Створити нового відвідувача
+      description: Додає юзера в базу та створює подію в Outbox table.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - email
+              properties:
+                name:
+                  type: string
+                  example: "Тимур"
+                email:
+                  type: string
+                  example: "timur@example.com"
+      responses:
+        '201':
+          description: Відвідувача створено
+        '400':
+          description: Помилка валідації (наприклад, дублікат email)
+
+  /visitors/{visitor_id}/ski-passes:
+    get:
+      summary: Отримати скі-паси конкретного відвідувача
+      parameters:
+        - name: visitor_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Список абонементів
+    post:
+      summary: Купити скі-пас
+      description: Створює абонемент та подію 'ski_pass_bought' в Outbox.
       parameters:
         - name: visitor_id
           in: path
@@ -110,19 +73,27 @@ paths:
           application/json:
             schema:
               type: object
+              required:
+                - type
+                - valid_from
+                - valid_to
               properties:
                 type:
                   type: string
-                  example: day
-              required:
-                - type
+                  example: "day_pass"
+                valid_from:
+                  type: string
+                  format: date-time
+                  example: "2026-03-23T09:00:00"
+                valid_to:
+                  type: string
+                  format: date-time
+                  example: "2026-03-23T18:00:00"
       responses:
         '201':
-          description: Ski pass successfully purchased
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SkiPass'
+          description: Скі-пас придбано
+        '404':
+          description: Відвідувача не знайдено
 
 components:
   schemas:
@@ -138,66 +109,3 @@ components:
         registration_date:
           type: string
           format: date-time
-          nullable: true
-      required:
-        - id
-        - name
-        - email
-
-    SkiPass:
-      type: object
-      properties:
-        id:
-          type: integer
-        visitor_id:
-          type: integer
-        type:
-          type: string
-        valid_from:
-          type: string
-          format: date-time
-        valid_to:
-          type: string
-          format: date-time
-      required:
-        - id
-        - visitor_id
-        - type
-        - valid_from
-        - valid_to
-
-    PaginationMetadata:
-      type: object
-      properties:
-        current_page:
-          type: integer
-        page_size:
-          type: integer
-        total_records:
-          type: integer
-        total_pages:
-          type: integer
-        has_next:
-          type: boolean
-        has_prev:
-          type: boolean
-      required:
-        - current_page
-        - page_size
-        - total_records
-        - total_pages
-        - has_next
-        - has_prev
-
-    PaginatedVisitors:
-      type: object
-      properties:
-        metadata:
-          $ref: '#/components/schemas/PaginationMetadata'
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/Visitor'
-      required:
-        - metadata
-        - data
