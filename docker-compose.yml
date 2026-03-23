@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  # 1. База даних (PostgreSQL)
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: resort_db
+    ports:
+      - "5432:5432"
+
+  # 2. Брокер повідомлень (RabbitMQ)
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"   # Порт для повідомлень
+      - "15672:15672" # Панель керування (можна зайти через браузер)
+
+  # 3. Твій Flask API
+  producer:
+    build: ./producer
+    ports:
+      - "5000:5000"
+    environment:
+      DATABASE_URL: postgresql://user:password@db:5432/resort_db
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+    depends_on:
+      - db
+      - rabbitmq
+
+  # 4. Твій обробник черги
+  consumer:
+    build: ./consumer
+    environment:
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+    depends_on:
+      - rabbitmq

@@ -1,5 +1,5 @@
 import requests
-from .model import SkiPassDTO, visitorDTO
+from .models import SkiPassDTO, visitorDTO
 from typing import List, Dict, Any
 
 
